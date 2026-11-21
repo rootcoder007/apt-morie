@@ -67,6 +67,9 @@ assert.equal(ttl("/apt/pool/bookworm/r-cran-rmorie_1.5.2_amd64.deb"), 86400);
 r = await get("/");
 assert.match(seen.at(-1)[0], /^https:\/\/rootcoder007\.github\.io\/apt-morie\/index\.html\?g=\d+$/);
 assert.equal(seen.at(-1)[2].cacheTtl, 300);
+// a package from Pages is held as briefly: a rebuild under the same name must not stay a day
+r = await get("/apt/pool/main/x_1.0_all.deb");
+assert.equal(seen.at(-1)[2].cacheTtl, 300);
 
 // no R2 binding at all: Pages answers
 r = await worker.fetch(new Request("https://apt.rmorie.com/key.gpg"), {});

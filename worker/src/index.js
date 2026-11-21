@@ -11,7 +11,10 @@
 
 const PAGES = "https://rootcoder007.github.io/apt-morie";
 const PREFIX = "apt-morie";
-// the signed indexes change on every publish; the packages never change under one name
+// the signed indexes change on every publish. A package in R2 never changes under one name; one
+// on Pages can: a forced rebuild of the same version writes other bytes under the same name, and
+// an edge copy a day old then fails the hash of the new index for every user. So what comes from
+// Pages is held as briefly as the indexes.
 const SHORT = 300;
 const LONG = 86400;
 // part of the edge cache key: raise it to drop every copy the edge holds from Pages
@@ -86,7 +89,7 @@ async function fromPages(p, req) {
   const r = await fetch(`${PAGES}${p}?g=${GEN}`, {
     method: req.method,
     headers: fwd,
-    cf: { cacheTtl: ttl(p), cacheEverything: true },
+    cf: { cacheTtl: SHORT, cacheEverything: true },
   });
   const h = new Headers();
   for (const k of ["content-length", "content-range", "etag", "last-modified", "accept-ranges"]) {
@@ -94,7 +97,7 @@ async function fromPages(p, req) {
     if (v) h.set(k, v);
   }
   h.set("content-type", r.ok ? typeOf(p) : "text/plain; charset=utf-8");
-  h.set("cache-control", r.ok ? cacheHeader(p) : "no-store");
+  h.set("cache-control", r.ok ? `public, max-age=${SHORT}` : "no-store");
   h.set("x-served-from", "pages");
   if (!r.ok && r.status !== 304 && r.status !== 206) {
     return new Response(r.status === 404 ? "not found\n" : `upstream answered ${r.status}\n`,
