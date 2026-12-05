@@ -17,16 +17,16 @@ License: AGPL-3.0-or-later
 Vendor: none
 
 Package: rmorie
-Version: 1.5.4
+Version: 1.5.5
 Architecture: all
 Maintainer: Vansh Singh Ruhela <vsruhela@proton.me>
 Installed-Size: 0
 Depends: r-base-core (>= 4.3.0), r-base-dev, build-essential, libcurl4-openssl-dev, zlib1g-dev, rmoriebricklayer, rmoriedata
-Filename: pool/main/rmorie_1.5.4_all.deb
-Size: 1824
-MD5sum: d9d1d254687dead0a9cd03d5d61c54d2
-SHA1: f2369f15537ebd592f43127a27783a745b79cbc8
-SHA256: 66966f7990340c04b8e7d41127d81a0aa999d97638741b68349939b03baf0d05
+Filename: pool/main/rmorie_1.5.5_all.deb
+Size: 1830
+MD5sum: 3c1ebff008b5a3248c151e991da3e807
+SHA1: 5faa67e4ef705a3917cb5b079cd51c196691c532
+SHA256: d047b997431eb5b02d78fe25eb27ccc62881761652ef3cef22d63766092a439c
 Section: default
 Priority: optional
 Homepage: https://github.com/rootcoder007/rmorie
