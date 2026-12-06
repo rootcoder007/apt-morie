@@ -1,72 +1,18 @@
 Package: morie
-Version: 1.5.4
+Version: 1.5.5
 Architecture: arm64
 Maintainer: Vansh Singh Ruhela <vsruhela@proton.me>
 Installed-Size: 0
 Depends: python3 (>= 3.11.5), python3-venv, python3-pip
-Filename: pool/main/morie_1.5.4_arm64.deb
-Size: 1496
-MD5sum: 3ad4be45557751a01ef0ee26ee8a1a86
-SHA1: 685674f0bf1a4814216056d8941f216b860e9d87
-SHA256: 66cf2767f2fe3425bd2f3c437bb037ceaabfc0cd07cd2ffe8cc969ed56d85b12
+Filename: pool/main/morie_1.5.5_arm64.deb
+Size: 1498
+MD5sum: a96aea66d9be22c168063a4db035c446
+SHA1: b7de182a8e7dc32ac279b67e6a1706f9aab85df0
+SHA256: abe43ec1165c165dea7d70a870340880deebfaa7f94f65b2e8bac3cb1b34fb46
 Section: default
 Priority: optional
 Homepage: https://github.com/rootcoder007/morie
 Description: Multi-domain Open Research and Inferential Estimation (morie).
-License: AGPL-3.0-or-later
-Vendor: none
-
-Package: rmorie
-Version: 1.5.5
-Architecture: all
-Maintainer: Vansh Singh Ruhela <vsruhela@proton.me>
-Installed-Size: 0
-Depends: r-base-core (>= 4.3.0), r-base-dev, build-essential, libcurl4-openssl-dev, zlib1g-dev, rmoriebricklayer, rmoriedata
-Filename: pool/main/rmorie_1.5.5_all.deb
-Size: 1830
-MD5sum: 3c1ebff008b5a3248c151e991da3e807
-SHA1: 5faa67e4ef705a3917cb5b079cd51c196691c532
-SHA256: d047b997431eb5b02d78fe25eb27ccc62881761652ef3cef22d63766092a439c
-Section: default
-Priority: optional
-Homepage: https://github.com/rootcoder007/rmorie
-Description: MORIE ecosystem R package rmorie (installs from r-universe).
-License: AGPL-3.0-or-later
-Vendor: none
-
-Package: rmoriebricklayer
-Version: 1.1.1
-Architecture: all
-Maintainer: Vansh Singh Ruhela <vsruhela@proton.me>
-Installed-Size: 0
-Depends: r-base-core (>= 4.1.0), r-base-dev, build-essential, libcurl4-openssl-dev, zlib1g-dev
-Filename: pool/main/rmoriebricklayer_1.1.1_all.deb
-Size: 1836
-MD5sum: 31e9b796943e6ed6d25a5a211105dd29
-SHA1: de7d3d74b8e7a66deeeb023b0d1cb50287f3e169
-SHA256: 5181d1c0c96ffd38c1094ab6f8a657e064ecabb16cc20623f7c80abaf530a1b0
-Section: default
-Priority: optional
-Homepage: https://github.com/rootcoder007/rmorie-bricklayer
-Description: MORIE ecosystem R package rmoriebricklayer (installs from r-universe).
-License: AGPL-3.0-only
-Vendor: none
-
-Package: rmoriedata
-Version: 0.4.3
-Architecture: all
-Maintainer: Vansh Singh Ruhela <vsruhela@proton.me>
-Installed-Size: 0
-Depends: r-base-core (>= 4.3.0), r-base-dev, build-essential, libcurl4-openssl-dev, zlib1g-dev, rmoriebricklayer
-Filename: pool/main/rmoriedata_0.4.3_all.deb
-Size: 1830
-MD5sum: 7ffc0cc725620fa86431af1e6ab66ce7
-SHA1: 2e4a6c09363a4f9bea6ce0f36932f58814a8dc94
-SHA256: 1e1ccf75deff71cbb31f8df14550ca81bc23c293c39eec6f4e5b034e6878f456
-Section: default
-Priority: optional
-Homepage: https://github.com/rootcoder007/rmoriedata
-Description: MORIE ecosystem R package rmoriedata (installs from r-universe).
 License: AGPL-3.0-or-later
 Vendor: none
 
