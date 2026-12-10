@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>MORIE packages for apt and dnf</title>
-<meta name="description" content="Signed apt and dnf repository for morie, rmorie, rmoriedata and rmoriebricklayer on Debian, Ubuntu, Fedora and RHEL.">
+<meta name="description" content="Signed apt and dnf repository for morie, rmorie, rmoriedata and rmoriebricklayer on Debian, Ubuntu, Fedora and Rocky Linux.">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -168,7 +168,7 @@ footer a:hover{color:var(--fg)}
       <a class="badge" href="#verify">The signing key changed on 30 October 2026 <span aria-hidden="true">→</span></a>
       <h1>The MORIE packages, signed for apt and dnf</h1>
       <p class="lead">One repository for the morie toolkit and command-line tool and the R packages rmorie,
-      rmoriedata and rmoriebricklayer, on Debian, Ubuntu, Fedora and RHEL, for amd64 and arm64.</p>
+      rmoriedata and rmoriebricklayer, on Debian, Ubuntu, Fedora and Rocky Linux, for amd64 and arm64.</p>
       <div class="actions">
         <div class="cmdline"><code id="hero-cmd">sudo apt install morie</code><button class="copy" type="button" aria-label="Copy"></button></div>
         <button class="btn btn-inverse" id="hero-os" type="button" aria-label="Switch system">
@@ -195,7 +195,7 @@ footer a:hover{color:var(--fg)}
       <div class="seg" role="tablist" aria-label="Your system">
         <button role="tab" id="t-apt" aria-controls="p-apt" aria-selected="true">Debian / Ubuntu</button>
         <button role="tab" id="t-dnf" aria-controls="p-dnf" aria-selected="false" tabindex="-1">Fedora</button>
-        <button role="tab" id="t-rhel" aria-controls="p-rhel" aria-selected="false" tabindex="-1">RHEL 8–10</button>
+        <button role="tab" id="t-rhel" aria-controls="p-rhel" aria-selected="false" tabindex="-1">Rocky 9, 10</button>
       </div>
 
       <div class="steps">
@@ -217,8 +217,8 @@ sudo apt update</code></pre></div>
           <div class="panel" id="p-rhel" role="tabpanel" aria-labelledby="t-rhel" hidden>
             <div class="code"><pre><code>sudo dnf install epel-release              <span class="c"># the R packages need EPEL and CRB</span>
 sudo dnf config-manager --set-enabled crb
-sudo dnf config-manager --add-repo \
-  https://apt.rmorie.com/rpm/morie.repo</code></pre></div>
+sudo curl -fsSL https://apt.rmorie.com/rpm/morie.repo \
+  -o /etc/yum.repos.d/morie.repo</code></pre></div>
           </div>
         </div>
         <div>
@@ -247,7 +247,7 @@ sudo dnf config-manager --add-repo \
           <img class="card-logo" src="assets/morie.png" width="52" height="60" alt="">
           <h3><a href="https://github.com/rootcoder007/morie">morie</a></h3>
           <p>The Python toolkit and the <code>morie</code> command, installed from PyPI into its own environment under <code>/opt/morie</code>.</p>
-          <span class="tag">Python 3 · amd64, arm64</span>
+          <span class="tag">Python 3.11.5+ · Debian 13+, Ubuntu 24.04+</span>
         </article>
         <article class="card">
           <img class="card-logo" src="assets/rmoriebricklayer.png" width="52" height="60" alt="">
@@ -268,7 +268,7 @@ sudo dnf config-manager --add-repo \
           <span class="tag">R 4.3+ · Debian 13+, Ubuntu 24.04+</span>
         </article>
       </div>
-      <p class="hint">Fedora and EPEL 9/10 carry the R versions all four need.</p>
+      <p class="hint">Fedora and EPEL 9/10 carry the R version the three R packages need. morie needs Fedora or Rocky Linux 10.</p>
     </div>
   </section>
 
@@ -312,7 +312,7 @@ sudo dnf config-manager --add-repo \
 (function () {
   var mgr = 'apt';
   var tabs = [].slice.call(document.querySelectorAll('.seg [role=tab]'));
-  var labels = { 't-apt': 'Debian / Ubuntu', 't-dnf': 'Fedora', 't-rhel': 'RHEL 8–10' };
+  var labels = { 't-apt': 'Debian / Ubuntu', 't-dnf': 'Fedora', 't-rhel': 'Rocky 9, 10' };
   function picked() {
     return [].slice.call(document.querySelectorAll('.chip input:checked')).map(function (i) { return i.value; });
   }

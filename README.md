@@ -45,19 +45,18 @@ sudo dnf install rmorie rmoriedata rmoriebricklayer   # R packages
 # after a key change: sudo rpm --import https://apt.rmorie.com/key.gpg
 ```
 
-## Install — Fedora ≤ 40 / RHEL 8-9 (dnf4)
+## Install — Rocky Linux 9 and 10
 
 ```bash
-sudo dnf config-manager --add-repo https://apt.rmorie.com/rpm/morie.repo
-sudo dnf install morie
+sudo dnf install epel-release                  # the R packages need EPEL and CRB
+sudo dnf config-manager --set-enabled crb
+sudo curl -fsSL https://apt.rmorie.com/rpm/morie.repo -o /etc/yum.repos.d/morie.repo
+sudo dnf install rmorie rmoriedata rmoriebricklayer
+sudo dnf install morie                         # Rocky Linux 10 only
 ```
 
-## Install — older RHEL / CentOS (yum)
-
-```bash
-sudo yum-config-manager --add-repo https://apt.rmorie.com/rpm/morie.repo
-sudo yum install morie
-```
+`morie` needs Python 3.11.5 or newer: Debian 13+, Ubuntu 24.04+, Fedora 41+ or
+Rocky Linux 10.
 
 ## R packages: what they need
 
