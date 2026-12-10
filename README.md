@@ -45,11 +45,11 @@ sudo dnf install rmorie rmoriedata rmoriebricklayer   # R packages
 # after a key change: sudo rpm --import https://apt.rmorie.com/key.gpg
 ```
 
-## Install — Rocky Linux 9 and 10
+## Install — Rocky Linux 8, 9 and 10
 
 ```bash
 sudo dnf install epel-release                  # the R packages need EPEL and CRB
-sudo dnf config-manager --set-enabled crb
+sudo dnf config-manager --set-enabled crb      # on 8: --set-enabled powertools
 sudo curl -fsSL https://apt.rmorie.com/rpm/morie.repo -o /etc/yum.repos.d/morie.repo
 sudo dnf install rmorie rmoriedata rmoriebricklayer
 sudo dnf install morie                         # Rocky Linux 10 only
@@ -67,8 +67,8 @@ a few minutes. Removing the package removes it from the library again.
 
 | Package | Needs R | Debian / Ubuntu | Fedora / RHEL |
 |---|---|---|---|
-| `rmoriebricklayer` | 4.1 or later | Debian 12+, Ubuntu 22.04+ | Fedora, EPEL 9/10 |
-| `rmoriedata`, `rmorie` | 4.3 or later | Debian 13+, Ubuntu 24.04+ | Fedora, EPEL 9/10 |
+| `rmoriebricklayer` | 4.1 or later | Debian 12+, Ubuntu 22.04+ | Fedora, EPEL 8/9/10 |
+| `rmoriedata`, `rmorie` | 4.3 or later | Debian 13+, Ubuntu 24.04+ | Fedora, EPEL 8/9/10 |
 
 On RHEL and its rebuilds, enable EPEL and CRB first (`dnf install epel-release`,
 `dnf config-manager --set-enabled crb`).

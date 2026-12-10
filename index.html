@@ -195,7 +195,7 @@ footer a:hover{color:var(--fg)}
       <div class="seg" role="tablist" aria-label="Your system">
         <button role="tab" id="t-apt" aria-controls="p-apt" aria-selected="true">Debian / Ubuntu</button>
         <button role="tab" id="t-dnf" aria-controls="p-dnf" aria-selected="false" tabindex="-1">Fedora</button>
-        <button role="tab" id="t-rhel" aria-controls="p-rhel" aria-selected="false" tabindex="-1">Rocky 9, 10</button>
+        <button role="tab" id="t-rhel" aria-controls="p-rhel" aria-selected="false" tabindex="-1">Rocky 8–10</button>
       </div>
 
       <div class="steps">
@@ -216,7 +216,7 @@ sudo apt update</code></pre></div>
           </div>
           <div class="panel" id="p-rhel" role="tabpanel" aria-labelledby="t-rhel" hidden>
             <div class="code"><pre><code>sudo dnf install epel-release              <span class="c"># the R packages need EPEL and CRB</span>
-sudo dnf config-manager --set-enabled crb
+sudo dnf config-manager --set-enabled crb  <span class="c"># on 8: powertools</span>
 sudo curl -fsSL https://apt.rmorie.com/rpm/morie.repo \
   -o /etc/yum.repos.d/morie.repo</code></pre></div>
           </div>
@@ -268,7 +268,7 @@ sudo curl -fsSL https://apt.rmorie.com/rpm/morie.repo \
           <span class="tag">R 4.3+ · Debian 13+, Ubuntu 24.04+</span>
         </article>
       </div>
-      <p class="hint">Fedora and EPEL 9/10 carry the R version the three R packages need. morie needs Fedora or Rocky Linux 10.</p>
+      <p class="hint">Fedora and EPEL 8, 9 and 10 carry the R version the three R packages need. morie needs Fedora or Rocky Linux 10.</p>
     </div>
   </section>
 
@@ -312,7 +312,7 @@ sudo curl -fsSL https://apt.rmorie.com/rpm/morie.repo \
 (function () {
   var mgr = 'apt';
   var tabs = [].slice.call(document.querySelectorAll('.seg [role=tab]'));
-  var labels = { 't-apt': 'Debian / Ubuntu', 't-dnf': 'Fedora', 't-rhel': 'Rocky 9, 10' };
+  var labels = { 't-apt': 'Debian / Ubuntu', 't-dnf': 'Fedora', 't-rhel': 'Rocky 8–10' };
   function picked() {
     return [].slice.call(document.querySelectorAll('.chip input:checked')).map(function (i) { return i.value; });
   }
