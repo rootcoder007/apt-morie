@@ -103,8 +103,8 @@ sudo sed -i 's#^baseurl=.*#baseurl=https://rootcoder007.github.io/apt-morie/rpm#
 sudo dnf install rmorie rmoriedata rmoriebricklayer
 ```
 
-`morie` needs Python 3.11.5 or newer: Debian 13+, Ubuntu 24.04+, Fedora 43 and 44,
-or RHEL 10. It does not build yet with the Python 3.15 of Fedora 45.
+`morie` needs Python 3.11.5 or newer: Debian 13+, Ubuntu 24.04+, Fedora 43+,
+or RHEL 10.
 
 ## R packages: what they need
 
