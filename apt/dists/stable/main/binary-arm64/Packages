@@ -1,14 +1,14 @@
 Package: morie
-Version: 1.5.6
+Version: 1.5.7
 Architecture: arm64
 Maintainer: Vansh Singh Ruhela <vsruhela@proton.me>
 Installed-Size: 0
 Depends: python3 (>= 3.11.5), python3-venv, python3-pip
-Filename: pool/main/morie_1.5.6_arm64.deb
-Size: 1502
-MD5sum: b53d801342d3ed2ece72ca03e7c29459
-SHA1: c91a18d2660c63c81749034f8c21336bcc4fe4af
-SHA256: c56e434eb513399c9621e93688d35f2814ffaae7ecad33a7c297a42261a30aec
+Filename: pool/main/morie_1.5.7_arm64.deb
+Size: 1498
+MD5sum: 64b683bac4874a02857fb81094ce2982
+SHA1: 863eb169a2ebd6c8e205ebcf1fbeb26bda49f176
+SHA256: 6d4f85bda1fb373750581d22838775e92fdaa94f10f80a2ff9bfc1dfe8f2d199
 Section: default
 Priority: optional
 Homepage: https://github.com/rootcoder007/morie
