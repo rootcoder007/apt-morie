@@ -195,30 +195,64 @@ footer a:hover{color:var(--fg)}
       <div class="seg" role="tablist" aria-label="Your system">
         <button role="tab" id="t-apt" aria-controls="p-apt" aria-selected="true">Debian / Ubuntu</button>
         <button role="tab" id="t-dnf" aria-controls="p-dnf" aria-selected="false" tabindex="-1">Fedora</button>
-        <button role="tab" id="t-rhel" aria-controls="p-rhel" aria-selected="false" tabindex="-1">Rocky 8–10</button>
+        <button role="tab" id="t-rhel" aria-controls="p-rhel" aria-selected="false" tabindex="-1">Rocky 10</button>
+        <button role="tab" id="t-el9" aria-controls="p-el9" aria-selected="false" tabindex="-1">Rocky 9</button>
+        <button role="tab" id="t-el8" aria-controls="p-el8" aria-selected="false" tabindex="-1">Rocky 8</button>
       </div>
 
       <div class="steps">
         <div>
           <p class="stephead"><span>01</span>Add the repository</p>
           <div class="panel" id="p-apt" role="tabpanel" aria-labelledby="t-apt">
-            <div class="code"><pre><code>sudo install -d -m 0755 /etc/apt/keyrings
-curl -fsSL https://apt.rmorie.com/key.gpg \
-  | sudo gpg --dearmor -o /etc/apt/keyrings/rootcoder007.gpg
-echo "deb [signed-by=/etc/apt/keyrings/rootcoder007.gpg] https://apt.rmorie.com/apt stable main" \
+            <div class="code"><pre><code>sudo apt update &amp;&amp; sudo apt install ca-certificates curl gpgv openssh-client
+curl -fsSL https://github.com/rootcoder007/noqtis/releases/latest/download/install.sh \
+  | sudo sh -s -- --prefix /usr/local
+sudo noqtis apt hook install
+sudo install -d -m 0755 /etc/apt/keyrings
+sudo curl -fsSL https://apt.rmorie.com/repo.asc -o /etc/apt/keyrings/rootcoder007.asc
+echo "deb [signed-by=/etc/apt/keyrings/rootcoder007.asc] https://apt.rmorie.com/apt stable main" \
   | sudo tee /etc/apt/sources.list.d/morie.list
 sudo apt update</code></pre></div>
+            <p class="hint">Debian 12+ and Ubuntu 22.04+. apt reads the post-quantum signatures through <a href="https://noqtis.dev">noqtis</a>.</p>
           </div>
           <div class="panel" id="p-dnf" role="tabpanel" aria-labelledby="t-dnf" hidden>
-            <div class="code"><pre><code>sudo dnf config-manager addrepo \
-  --from-repofile=https://apt.rmorie.com/rpm/morie.repo</code></pre></div>
-            <p class="hint">Fedora 40 and older: <code>sudo dnf config-manager --add-repo https://apt.rmorie.com/rpm/morie.repo</code></p>
+            <div class="code"><pre><code>sudo rpm --import https://apt.rmorie.com/repo.asc
+sudo curl -fsSL https://apt.rmorie.com/rpm/morie.repo -o /etc/yum.repos.d/morie.repo</code></pre></div>
+            <p class="hint">Fedora 43+. On 43 and 44 the first command prints an error for the second key and keeps the first; that is expected.</p>
           </div>
           <div class="panel" id="p-rhel" role="tabpanel" aria-labelledby="t-rhel" hidden>
-            <div class="code"><pre><code>sudo dnf install epel-release              <span class="c"># the R packages need EPEL and CRB</span>
-sudo dnf config-manager --set-enabled crb  <span class="c"># on 8: powertools</span>
-sudo curl -fsSL https://apt.rmorie.com/rpm/morie.repo \
-  -o /etc/yum.repos.d/morie.repo</code></pre></div>
+            <div class="code"><pre><code>sudo dnf install epel-release
+sudo dnf config-manager --set-enabled crb
+sudo rpm --import https://apt.rmorie.com/repo.asc
+sudo curl -fsSL https://apt.rmorie.com/rpm/morie.repo -o /etc/yum.repos.d/morie.repo</code></pre></div>
+            <p class="hint">Rocky Linux, AlmaLinux and RHEL 10.</p>
+          </div>
+          <div class="panel" id="p-el9" role="tabpanel" aria-labelledby="t-el9" hidden>
+            <div class="code"><pre><code>sudo dnf install epel-release dnf-plugins-core
+sudo dnf config-manager --set-enabled crb
+sudo dnf copr enable rootcoder007/noqtis
+sudo dnf install python3-dnf-plugin-noqtis
+sudo curl -fsSL https://apt.rmorie.com/repo.asc -o /etc/pki/rpm-gpg/rootcoder007.asc
+printf '\n[morie]\nkeyring=/etc/pki/rpm-gpg/rootcoder007.asc\nsignatures=2\n' \
+  | sudo tee -a /etc/dnf/plugins/noqtis.conf
+sudo curl -fsSL https://apt.rmorie.com/rpm/morie.repo -o /etc/yum.repos.d/morie.repo</code></pre></div>
+            <p class="hint">Release 9 checks the signatures with the noqtis plug-in of dnf.</p>
+          </div>
+          <div class="panel" id="p-el8" role="tabpanel" aria-labelledby="t-el8" hidden>
+            <div class="code"><pre><code>sudo dnf install epel-release dnf-plugins-core
+sudo dnf config-manager --set-enabled powertools
+t=noqtis-0.3.0-linux-x86_64.tar.gz
+curl -fsSLO https://github.com/rootcoder007/noqtis/releases/download/v0.3.0/$t
+echo "866e5d367c7cacc2b2fd7f4b7fbb47c31730fb1511c0fc79cf0ea363e5c88cee  $t" | sha256sum -c - \
+  &amp;&amp; sudo tar -xzf $t -C /usr/local --strip-components=1
+sudo curl -fsSL https://raw.githubusercontent.com/rootcoder007/noqtis/v0.3.0/packaging/dnf/noqtis.py \
+  -o /usr/lib/python3.6/site-packages/dnf-plugins/noqtis.py
+printf '[main]\nenabled=1\nprogram=/usr/local/bin/noqtis\n' | sudo tee /etc/dnf/plugins/noqtis.conf
+sudo curl -fsSL https://apt.rmorie.com/repo.asc -o /etc/pki/rpm-gpg/rootcoder007.asc
+printf '\n[morie]\nkeyring=/etc/pki/rpm-gpg/rootcoder007.asc\nsignatures=2\n' \
+  | sudo tee -a /etc/dnf/plugins/noqtis.conf
+sudo curl -fsSL https://apt.rmorie.com/rpm/morie.repo -o /etc/yum.repos.d/morie.repo</code></pre></div>
+            <p class="hint">Release 8, x86_64.</p>
           </div>
         </div>
         <div>
@@ -268,7 +302,7 @@ sudo curl -fsSL https://apt.rmorie.com/rpm/morie.repo \
           <span class="tag">R 4.3+ · Debian 13+, Ubuntu 24.04+</span>
         </article>
       </div>
-      <p class="hint">Fedora and EPEL 8, 9 and 10 carry the R version the three R packages need. morie needs Fedora or Rocky Linux 10.</p>
+      <p class="hint">Fedora and EPEL 8, 9 and 10 carry the R version the three R packages need. morie needs Fedora 43+ or Rocky Linux 10.</p>
     </div>
   </section>
 
@@ -276,19 +310,20 @@ sudo curl -fsSL https://apt.rmorie.com/rpm/morie.repo \
     <div class="container split">
       <div>
         <p class="kicker">Verify</p>
-        <h2>One signing key</h2>
-        <p class="sub" style="margin-bottom:1.25rem">Everything here is signed by &ldquo;MORIE packaging&rdquo;. The key changed
-        on 30 October 2026: if you added the repository before then, run step 01 again (on dnf,
-        <code>sudo rpm --import https://apt.rmorie.com/key.gpg</code>). Until you do,
-        <code>apt update</code> and <code>dnf</code> refuse the repository.</p>
-        <div class="fp">F82E A8D6 55D9 1879 570F  A1BE 6E5D 6869 2E9D AB51</div>
-        <div class="code"><pre><code>curl -fsSL https://apt.rmorie.com/key.gpg | gpg --show-keys</code></pre></div>
+        <h2>Two post-quantum keys</h2>
+        <p class="sub" style="margin-bottom:1.25rem">Everything here is signed twice, with ML-DSA-87&thinsp;+&thinsp;Ed448 and
+        with SLH-DSA-SHAKE-256s. The RSA key used before December 2026 is gone: if you added the repository
+        earlier, run step 01 again.</p>
+        <div class="fp">A166 4FC7 CF62 A272 AC66 F0A1 38BF 1226 DA45 AE9E 39B9 896D A52B 82B4 88DF 6782</div>
+        <div class="fp">2393 17E1 98FC 9F09 9339 B22F B7A7 2A0C EB2A 35B9 B13C 4808 9A20 5B3E 0B91 97F1</div>
+        <div class="code"><pre><code>curl -fsSL https://apt.rmorie.com/repo.asc</code></pre></div>
       </div>
       <div>
         <p class="kicker">Files</p>
         <h2>Repository files</h2>
         <ul class="files">
-          <li><a href="key.gpg">key.gpg</a><span>public signing key</span></li>
+          <li><a href="repo.asc">repo.asc</a><span>public signing keys</span></li>
+          <li><a href="rpm.asc">rpm.asc</a><span>ML-DSA key, for dnf</span></li>
           <li><a href="apt/dists/stable/InRelease">apt/dists/stable/InRelease</a><span>signed apt index</span></li>
           <li><a href="rpm/morie.repo">rpm/morie.repo</a><span>dnf and yum repository</span></li>
         </ul>
@@ -312,7 +347,7 @@ sudo curl -fsSL https://apt.rmorie.com/rpm/morie.repo \
 (function () {
   var mgr = 'apt';
   var tabs = [].slice.call(document.querySelectorAll('.seg [role=tab]'));
-  var labels = { 't-apt': 'Debian / Ubuntu', 't-dnf': 'Fedora', 't-rhel': 'Rocky 8–10' };
+  var labels = { 't-apt': 'Debian / Ubuntu', 't-dnf': 'Fedora', 't-rhel': 'Rocky 10', 't-el9': 'Rocky 9', 't-el8': 'Rocky 8' };
   function picked() {
     return [].slice.call(document.querySelectorAll('.chip input:checked')).map(function (i) { return i.value; });
   }

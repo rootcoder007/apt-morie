@@ -21,8 +21,11 @@
 #   Architecture: all / noarch.
 # - A version already in the pool is not rebuilt (unless forced); a run
 #   with nothing new and a complete index changes nothing.
-# - Inert until GPG_PRIVATE_KEY + GPG_PASSPHRASE exist, and refuses any
-#   key other than the one in key.gpg, which users already trust.
+# - Every signature is post-quantum, made by noqtis with two keys of
+#   different families; their certificates are repo.asc. rpm 6 is needed
+#   to sign packages, so that step runs in a Fedora container.
+# - Inert until the NOQTIS_* secrets exist, and refuses any keys other than
+#   the ones in repo.asc, which users already trust.
 name: publish
 
 on:
@@ -53,17 +56,21 @@ jobs:
   publish:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      NOQTIS_VERSION: "0.3.0"
+      NOQTIS_SHA256: "866e5d367c7cacc2b2fd7f4b7fbb47c31730fb1511c0fc79cf0ea363e5c88cee"
+      RPM6_IMAGE: registry.fedoraproject.org/fedora:44
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Check for the signing key
+      - name: Check for the signing keys
         id: key
         env:
-          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          KEY: ${{ secrets.NOQTIS_KEY_MLDSA }}
         run: |
-          if [ -z "${GPG_PRIVATE_KEY}" ]; then
-            echo "::notice::GPG_PRIVATE_KEY and GPG_PASSPHRASE are not set; nothing published."
+          if [ -z "${KEY}" ]; then
+            echo "::notice::the NOQTIS_* signing secrets are not set; nothing published."
             echo "ok=false" >> "$GITHUB_OUTPUT"
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"
@@ -72,23 +79,44 @@ jobs:
       - name: Install tooling
         if: steps.key.outputs.ok == 'true'
         run: |
+          set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            ruby ruby-dev build-essential rpm gnupg dpkg-dev apt-utils createrepo-c
+            ruby ruby-dev build-essential rpm dpkg-dev apt-utils createrepo-c
           sudo gem install --no-document fpm
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o noqtis.tar.gz \
+            "https://github.com/rootcoder007/noqtis/releases/download/v${NOQTIS_VERSION}/noqtis-${NOQTIS_VERSION}-linux-x86_64.tar.gz"
+          echo "${NOQTIS_SHA256}  noqtis.tar.gz" | sha256sum -c -
+          tar -xzf noqtis.tar.gz
+          sudo install -m 0755 "noqtis-${NOQTIS_VERSION}-linux-x86_64/bin/noqtis" /usr/local/bin/noqtis
 
-      - name: Import the signing key (must be the key in key.gpg)
+      - name: Load the signing keys (must be the keys in repo.asc)
         if: steps.key.outputs.ok == 'true'
         env:
-          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          KEY_MLDSA: ${{ secrets.NOQTIS_KEY_MLDSA }}
+          # the SLH-DSA key is larger than one secret holds: gzip, base64, two halves
+          KEY_SLH_1: ${{ secrets.NOQTIS_KEY_SLH_1 }}
+          KEY_SLH_2: ${{ secrets.NOQTIS_KEY_SLH_2 }}
         run: |
-          printf '%s\n' "$GPG_PRIVATE_KEY" | gpg --batch --import 2>/dev/null
-          FPR=$(gpg --show-keys --with-colons key.gpg | awk -F: '/^fpr:/ {print $10; exit}')
-          if ! gpg --list-secret-keys --with-colons "$FPR" >/dev/null 2>&1; then
-            echo "::error::GPG_PRIVATE_KEY is not the key in key.gpg ($FPR); users' apt and dnf would reject it."
-            exit 1
-          fi
-          echo "GPG_KEYID=${FPR}" >> "$GITHUB_ENV"
+          set -euo pipefail
+          umask 077
+          k="$RUNNER_TEMP/keys"
+          mkdir -p "$k"
+          printf '%s\n' "$KEY_MLDSA" > "$k/mldsa"
+          printf '%s%s' "$KEY_SLH_1" "$KEY_SLH_2" | base64 -d | gunzip > "$k/slh"
+          # repo.asc holds the two certificates, ML-DSA first
+          awk -v d="$k" '/^-----BEGIN PGP/ {n++} {print > (d "/cert" n)}' repo.asc
+          mv "$k/cert1" "$k/mldsa.pub"
+          mv "$k/cert2" "$k/slh.pub"
+          for n in mldsa slh; do
+            have=$(noqtis pgp show "$k/$n" | sed -n 's/^fingerprint  //p')
+            want=$(noqtis pgp show "$k/$n.pub" | sed -n 's/^fingerprint  //p')
+            if [ -z "$have" ] || [ "$have" != "$want" ]; then
+              echo "::error::the $n key is not the one in repo.asc; apt and dnf users would reject it."
+              exit 1
+            fi
+          done
 
       - name: Build the R packages r-universe has and the pool lacks
         if: steps.key.outputs.ok == 'true'
@@ -114,48 +142,13 @@ jobs:
           done < plan.txt
           rm -f PACKAGES plan.txt
 
-      - name: Sign the new RPMs, and any in the pool the key does not verify
+      - name: Add to the pool, sign, rebuild the metadata, push
         if: steps.key.outputs.ok == 'true'
         env:
-          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
-        run: |
-          umask 077
-          printf '%s' "${GPG_PASSPHRASE}" > "$RUNNER_TEMP/pass"
-          cat > ~/.rpmmacros <<MACROS
-          %_gpg_name ${GPG_KEYID}
-          %_gpg_path ${GNUPGHOME:-$HOME/.gnupg}
-          %__gpg /usr/bin/gpg
-          %__gpg_sign_cmd /usr/bin/gpg gpg --batch --pinentry-mode loopback --passphrase-file $RUNNER_TEMP/pass --no-armor -u "%{_gpg_name}" -sbo %{__signature_filename} --digest-algo sha256 %{__plaintext_filename}
-          MACROS
-          gpg --armor --export "${GPG_KEYID}" > pub.asc
-          rpm --dbpath "$PWD/rpmdb" --initdb
-          rpmkeys --dbpath "$PWD/rpmdb" --import pub.asc
-          for f in dist/*.rpm; do
-            if [ -e "$f" ]; then rpmsign --addsign "$f"; fi
-          done
-          # after a key change the pool's older packages carry the old
-          # signature; dnf checks each package against key.gpg
-          : > resigned.txt
-          for f in rpm/packages/*.rpm; do
-            [ -e "$f" ] || continue
-            if ! rpmkeys --dbpath "$PWD/rpmdb" --checksig "$f" >/dev/null 2>&1; then
-              rpmsign --addsign "$f"
-              echo "$f" >> resigned.txt
-            fi
-          done
-          rm -f "$RUNNER_TEMP/pass"
-          for f in dist/*.rpm rpm/packages/*.rpm; do
-            if [ -e "$f" ]; then rpmkeys --dbpath "$PWD/rpmdb" --checksig "$f"; fi
-          done
-          echo "re-signed: $(wc -l < resigned.txt)"
-          rm -rf rpmdb pub.asc
-
-      - name: Add to the pool, rebuild the metadata, push
-        if: steps.key.outputs.ok == 'true'
-        env:
-          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+          NOQTIS_PGP_PASS: ${{ secrets.NOQTIS_PASS }}
         run: |
           set -euo pipefail
+          k="$RUNNER_TEMP/keys"
           git config user.name rootcoder007
           git config user.email 278967282+rootcoder007@users.noreply.github.com
           for try in 1 2 3; do
@@ -163,18 +156,26 @@ jobs:
             cp dist/*.deb apt/pool/main/ 2>/dev/null || true
             cp dist/*.rpm rpm/packages/ 2>/dev/null || true
             # only the newest version of each package and architecture stays
-            python3 packaging/latest.py --old apt/pool/main/*.deb rpm/packages/*.rpm > old.txt
-            if [ -s old.txt ]; then xargs rm -f -- < old.txt; fi
-            echo "older versions removed: $(wc -l < old.txt)"
-            if [ ! -s built.txt ] && [ ! -s resigned.txt ] && [ ! -s old.txt ] && python3 packaging/plan.py --complete; then
+            python3 packaging/latest.py --old apt/pool/main/*.deb rpm/packages/*.rpm > "$RUNNER_TEMP/old.txt"
+            if [ -s "$RUNNER_TEMP/old.txt" ]; then xargs rm -f -- < "$RUNNER_TEMP/old.txt"; fi
+            echo "older versions removed: $(wc -l < "$RUNNER_TEMP/old.txt")"
+            # every package not yet signed by these keys, whoever put it there
+            docker run --rm -e NOQTIS_PGP_PASS -v "$PWD:/repo" -v "$k:/keys:ro" \
+              -v /usr/local/bin/noqtis:/usr/local/bin/noqtis:ro -w /repo "$RPM6_IMAGE" \
+              sh -c 'packaging/sign-rpms.sh noqtis /keys/mldsa /keys/slh repo.asc rpm/packages/*.rpm' \
+              > "$RUNNER_TEMP/signed.txt"
+            sudo chown -R "$(id -u):$(id -g)" rpm
+            echo "signed: $(grep -c '\.rpm$' "$RUNNER_TEMP/signed.txt" || true)"
+            if [ ! -s built.txt ] && [ ! -s "$RUNNER_TEMP/signed.txt" ] && [ ! -s "$RUNNER_TEMP/old.txt" ] \
+               && python3 packaging/plan.py --complete; then
               echo "index already lists every package in the pool; nothing to do"
               exit 0
             fi
-            bash packaging/reindex.sh
+            KEY1="$k/mldsa" KEY2="$k/slh" bash packaging/reindex.sh
             git add -A apt rpm
             what=$(tr '\n' ' ' < built.txt)
-            [ -s resigned.txt ] && what="${what}re-signed $(wc -l < resigned.txt) rpm "
-            [ -s old.txt ] && what="${what}removed $(wc -l < old.txt) older files "
+            [ -s "$RUNNER_TEMP/signed.txt" ] && what="${what}signed $(grep -c '\.rpm$' "$RUNNER_TEMP/signed.txt") rpm "
+            [ -s "$RUNNER_TEMP/old.txt" ] && what="${what}removed $(wc -l < "$RUNNER_TEMP/old.txt") older files "
             git commit -q -m "Publish apt/dnf repo: ${what:-reindex}"
             if git push origin HEAD:main; then exit 0; fi
             echo "push lost a race (try ${try}); starting again from the new main"
@@ -182,3 +183,7 @@ jobs:
             git reset -q --hard origin/main
           done
           exit 1
+
+      - name: Remove the keys
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"

@@ -12,13 +12,18 @@ set -eu
 BASE="${1:?usage: installtest.sh <base-url> <package>...}"
 shift
 
+NOQTIS=https://github.com/rootcoder007/noqtis/releases/latest/download/install.sh
+
 if command -v apt-get >/dev/null 2>&1; then
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -q
-  apt-get install -y -q --no-install-recommends ca-certificates curl gpg
+  apt-get install -y -q --no-install-recommends ca-certificates curl gpgv openssh-client
+  # the repository is signed with post-quantum keys, which apt reads through noqtis
+  curl -fsSL "$NOQTIS" | sh -s -- --prefix /usr/local
+  noqtis apt hook install
   install -d -m 0755 /etc/apt/keyrings
-  curl -fsSL "$BASE/key.gpg" | gpg --dearmor --yes -o /etc/apt/keyrings/rootcoder007.gpg
-  echo "deb [signed-by=/etc/apt/keyrings/rootcoder007.gpg] $BASE/apt stable main" \
+  curl -fsSL "$BASE/repo.asc" -o /etc/apt/keyrings/rootcoder007.asc
+  echo "deb [signed-by=/etc/apt/keyrings/rootcoder007.asc] $BASE/apt stable main" \
     > /etc/apt/sources.list.d/morie.list
   # a CDN edge can serve a new InRelease beside an old Packages.gz for a minute after a
   # publish; apt then refuses the index ("Mirror sync in progress?"): try again, then fail
@@ -31,16 +36,41 @@ if command -v apt-get >/dev/null 2>&1; then
   apt-get install -y -q "$@"
   remove() { apt-get remove -y -q "$1"; }
 else
-  if command -v dnf5 >/dev/null 2>&1; then
-    dnf install -y -q dnf5-plugins
-    curl -fsSL "$BASE/rpm/morie.repo" | sed "s#https://apt.rmorie.com#$BASE#" \
-      > /etc/yum.repos.d/morie.repo
-  else
+  if ! command -v dnf5 >/dev/null 2>&1; then
     dnf install -y -q dnf-plugins-core epel-release
-    dnf config-manager --set-enabled crb
-    curl -fsSL "$BASE/rpm/morie.repo" | sed "s#https://apt.rmorie.com#$BASE#" \
-      > /etc/yum.repos.d/morie.repo
+    if grep -q 'platform:el8' /etc/os-release; then
+      dnf config-manager --set-enabled powertools
+    else
+      dnf config-manager --set-enabled crb
+    fi
   fi
+  if grep -Eq 'platform:el(8|9)' /etc/os-release; then
+    # the rpm of RHEL 8 and 9 cannot read these signatures; the noqtis
+    # plug-in of dnf checks the signed index and each package against it
+    if grep -q 'platform:el9' /etc/os-release; then
+      dnf copr enable -y rootcoder007/noqtis
+      dnf install -y -q python3-dnf-plugin-noqtis
+    else
+      # the installer's signature check needs a newer ssh-keygen than RHEL 8
+      # has, so the release archive is checked against its SHA-256
+      t=noqtis-0.3.0-linux-x86_64.tar.gz
+      curl -fsSL -o "/tmp/$t" "https://github.com/rootcoder007/noqtis/releases/download/v0.3.0/$t"
+      echo "866e5d367c7cacc2b2fd7f4b7fbb47c31730fb1511c0fc79cf0ea363e5c88cee  /tmp/$t" | sha256sum -c -
+      tar -xzf "/tmp/$t" -C /usr/local --strip-components=1
+      curl -fsSL https://raw.githubusercontent.com/rootcoder007/noqtis/v0.3.0/packaging/dnf/noqtis.py \
+        -o /usr/lib/python3.6/site-packages/dnf-plugins/noqtis.py
+      printf '[main]\nenabled=1\nprogram=/usr/local/bin/noqtis\n' > /etc/dnf/plugins/noqtis.conf
+    fi
+    curl -fsSL "$BASE/repo.asc" -o /etc/pki/rpm-gpg/rootcoder007.asc
+    printf '\n[morie]\nkeyring=/etc/pki/rpm-gpg/rootcoder007.asc\nsignatures=2\n' \
+      >> /etc/dnf/plugins/noqtis.conf
+  else
+    # Fedora 43 and 44 refuse the second key (SLH-DSA) and keep the first;
+    # Fedora 45 and RHEL 10 take, and want, both
+    rpm --import "$BASE/repo.asc" || true
+  fi
+  curl -fsSL "$BASE/rpm/morie.repo" | sed "s#https://apt.rmorie.com#$BASE#" \
+    > /etc/yum.repos.d/morie.repo
   dnf install -y "$@"
   remove() { dnf remove -y -q "$1"; }
 fi

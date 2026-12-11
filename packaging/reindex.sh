@@ -3,18 +3,19 @@
 # pool, whoever put it there (morie's release workflow adds morie; this
 # repository's publish.yml adds the R packages).
 #
-# Usage: GPG_KEYID=... GPG_PASSPHRASE=... ./packaging/reindex.sh
-# Run from the repository root, with the signing key imported.
+# Every signature is post-quantum, made by noqtis with two keys of
+# different families (ML-DSA-87+Ed448 and SLH-DSA-SHAKE-256s), so the
+# repository holds while either family does. Their certificates are
+# repo.asc.
+#
+# Usage: KEY1=... KEY2=... NOQTIS_PGP_PASS=... ./packaging/reindex.sh
+# Run from the repository root, with noqtis on PATH.
 
 set -euo pipefail
 
-: "${GPG_KEYID:?GPG_KEYID not set}"
-: "${GPG_PASSPHRASE:?GPG_PASSPHRASE not set}"
-
-sign() { # sign <mode> <out> <in>
-  gpg --batch --yes --pinentry-mode loopback --passphrase "${GPG_PASSPHRASE}" \
-      --default-key "${GPG_KEYID}" --digest-algo SHA512 --armor "$1" -o "$2" "$3"
-}
+: "${KEY1:?KEY1 (the first secret key file) not set}"
+: "${KEY2:?KEY2 (the second secret key file) not set}"
+: "${NOQTIS_PGP_PASS:?NOQTIS_PGP_PASS not set}"
 
 # apt: Architecture: all packages are listed under both arches
 for arch in amd64 arm64; do
@@ -34,21 +35,26 @@ rm -f apt/dists/stable/Release apt/dists/stable/Release.gpg apt/dists/stable/InR
     -o APT::FTPArchive::Release::Components=main \
     -o APT::FTPArchive::Release::Description="MORIE ecosystem apt repository" \
     release . > ../Release.new && mv ../Release.new Release )
-sign --detach-sign apt/dists/stable/Release.gpg apt/dists/stable/Release
-sign --clearsign apt/dists/stable/InRelease apt/dists/stable/Release
+# InRelease and Release.gpg, checked with both keys before it returns
+noqtis apt sign -k "$KEY1" -k "$KEY2" apt/dists/stable
 
-# dnf
+# dnf. rpm cannot require two signatures of the index and librepo cannot
+# read them, so each package is signed too (sign-rpms.sh) and the .repo
+# file asks for gpgcheck, not repo_gpgcheck. repomd.xml.asc is what the
+# noqtis dnf plug-in checks on RHEL 8 and 9. gpgkey is rpm.asc, the
+# ML-DSA certificate alone: Fedora's crypto policy rejects SLH-DSA, and
+# dnf then refuses the whole key file.
 rm -rf rpm/repodata
 createrepo_c --general-compress-type=gz rpm >/dev/null
-sign --detach-sign rpm/repodata/repomd.xml.asc rpm/repodata/repomd.xml
+noqtis rpm sign -k "$KEY1" -k "$KEY2" rpm
 cat > rpm/morie.repo <<'REPO'
 [morie]
 name=morie (rootcoder007)
 baseurl=https://apt.rmorie.com/rpm
 enabled=1
 gpgcheck=1
-repo_gpgcheck=1
-gpgkey=https://apt.rmorie.com/key.gpg
+repo_gpgcheck=0
+gpgkey=https://apt.rmorie.com/rpm.asc
 REPO
 
 echo "apt: $(grep -c '^Package:' apt/dists/stable/main/binary-amd64/Packages) amd64 entries," \

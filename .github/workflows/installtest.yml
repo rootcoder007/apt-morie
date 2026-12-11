@@ -1,5 +1,5 @@
 # installtest.yml -- installs every package from the live repository the way
-# README.md says, on Debian, Ubuntu and Fedora, and checks each one works and
+# README.md says, on Debian, Ubuntu, Fedora and Rocky, and checks each one works and
 # removes cleanly (packaging/installtest.sh). Runs after each publish and on
 # demand.
 name: installtest
@@ -32,7 +32,7 @@ jobs:
           # refuses a Packages.gz whose size does not match ("Mirror sync in progress?")
           # and the packages of the pool themselves: one rebuilt under the same name is served
           # from the edge for a few minutes more, and would fail the hash of the new index
-          files="apt/dists/stable/InRelease rpm/repodata/repomd.xml $(ls apt/dists/stable/main/binary-*/Packages* apt/pool/main/*.deb rpm/packages/*.rpm 2>/dev/null)"
+          files="repo.asc rpm.asc apt/dists/stable/InRelease rpm/repodata/repomd.xml $(ls apt/dists/stable/main/binary-*/Packages* apt/pool/main/*.deb rpm/packages/*.rpm 2>/dev/null)"
           for i in $(seq 1 60); do
             ok=1
             for f in $files; do
@@ -57,7 +57,17 @@ jobs:
           - debian:trixie-slim
           - ubuntu:24.04
           - registry.fedoraproject.org/fedora:44
+          - registry.fedoraproject.org/fedora:45
+          - docker.io/rockylinux/rockylinux:10
+          - docker.io/library/rockylinux:9
+          - docker.io/library/rockylinux:8
         package: [morie, rmorie, rmoriedata, rmoriebricklayer]
+        # the system Python of RHEL 8 and 9 is older than morie needs
+        exclude:
+          - image: docker.io/library/rockylinux:9
+            package: morie
+          - image: docker.io/library/rockylinux:8
+            package: morie
     container: ${{ matrix.image }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
