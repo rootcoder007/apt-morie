@@ -235,7 +235,8 @@ sudo dnf install python3-dnf-plugin-noqtis
 sudo curl -fsSL https://apt.rmorie.com/repo.asc -o /etc/pki/rpm-gpg/rootcoder007.asc
 printf '\n[morie]\nkeyring=/etc/pki/rpm-gpg/rootcoder007.asc\nsignatures=2\n' \
   | sudo tee -a /etc/dnf/plugins/noqtis.conf
-sudo curl -fsSL https://apt.rmorie.com/rpm/morie.repo -o /etc/yum.repos.d/morie.repo</code></pre></div>
+sudo curl -fsSL https://apt.rmorie.com/rpm/morie.repo -o /etc/yum.repos.d/morie.repo
+sudo sed -i 's#^baseurl=.*#baseurl=https://rootcoder007.github.io/apt-morie/rpm#' /etc/yum.repos.d/morie.repo</code></pre></div>
             <p class="hint">Release 9 checks the signatures with the noqtis plug-in of dnf.</p>
           </div>
           <div class="panel" id="p-el8" role="tabpanel" aria-labelledby="t-el8" hidden>
@@ -251,7 +252,8 @@ printf '[main]\nenabled=1\nprogram=/usr/local/bin/noqtis\n' | sudo tee /etc/dnf/
 sudo curl -fsSL https://apt.rmorie.com/repo.asc -o /etc/pki/rpm-gpg/rootcoder007.asc
 printf '\n[morie]\nkeyring=/etc/pki/rpm-gpg/rootcoder007.asc\nsignatures=2\n' \
   | sudo tee -a /etc/dnf/plugins/noqtis.conf
-sudo curl -fsSL https://apt.rmorie.com/rpm/morie.repo -o /etc/yum.repos.d/morie.repo</code></pre></div>
+sudo curl -fsSL https://apt.rmorie.com/rpm/morie.repo -o /etc/yum.repos.d/morie.repo
+sudo sed -i 's#^baseurl=.*#baseurl=https://rootcoder007.github.io/apt-morie/rpm#' /etc/yum.repos.d/morie.repo</code></pre></div>
             <p class="hint">Release 8, x86_64.</p>
           </div>
         </div>
@@ -302,7 +304,7 @@ sudo curl -fsSL https://apt.rmorie.com/rpm/morie.repo -o /etc/yum.repos.d/morie.
           <span class="tag">R 4.3+ · Debian 13+, Ubuntu 24.04+</span>
         </article>
       </div>
-      <p class="hint">Fedora and EPEL 8, 9 and 10 carry the R version the three R packages need. morie needs Fedora 43+ or Rocky Linux 10.</p>
+      <p class="hint">Fedora and EPEL 8, 9 and 10 carry the R version the three R packages need. morie needs Fedora 43 or 44, or Rocky Linux 10.</p>
     </div>
   </section>
 

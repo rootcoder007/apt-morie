@@ -71,6 +71,11 @@ else
   fi
   curl -fsSL "$BASE/rpm/morie.repo" | sed "s#https://apt.rmorie.com#$BASE#" \
     > /etc/yum.repos.d/morie.repo
+  # apt.rmorie.com refuses the client name the noqtis plug-in of 0.3.0 sends,
+  # so RHEL 8 and 9 read the same files from GitHub Pages
+  if grep -Eq 'platform:el(8|9)' /etc/os-release && [ "$BASE" = https://apt.rmorie.com ]; then
+    sed -i 's#^baseurl=.*#baseurl=https://rootcoder007.github.io/apt-morie/rpm#' /etc/yum.repos.d/morie.repo
+  fi
   dnf install -y "$@"
   remove() { dnf remove -y -q "$1"; }
 fi

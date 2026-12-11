@@ -67,7 +67,8 @@ sudo dnf install morie rmorie rmoriedata rmoriebricklayer
 ## Install: Rocky Linux / AlmaLinux / RHEL 9
 
 The rpm of RHEL 9 cannot read these signatures; the noqtis plug-in of dnf
-checks them.
+checks them. They read the repository from its GitHub Pages address, because
+`apt.rmorie.com` turns the plug-in away.
 
 ```bash
 sudo dnf install epel-release dnf-plugins-core
@@ -78,6 +79,7 @@ sudo curl -fsSL https://apt.rmorie.com/repo.asc -o /etc/pki/rpm-gpg/rootcoder007
 printf '\n[morie]\nkeyring=/etc/pki/rpm-gpg/rootcoder007.asc\nsignatures=2\n' \
   | sudo tee -a /etc/dnf/plugins/noqtis.conf
 sudo curl -fsSL https://apt.rmorie.com/rpm/morie.repo -o /etc/yum.repos.d/morie.repo
+sudo sed -i 's#^baseurl=.*#baseurl=https://rootcoder007.github.io/apt-morie/rpm#' /etc/yum.repos.d/morie.repo
 sudo dnf install rmorie rmoriedata rmoriebricklayer
 ```
 
@@ -97,11 +99,12 @@ sudo curl -fsSL https://apt.rmorie.com/repo.asc -o /etc/pki/rpm-gpg/rootcoder007
 printf '\n[morie]\nkeyring=/etc/pki/rpm-gpg/rootcoder007.asc\nsignatures=2\n' \
   | sudo tee -a /etc/dnf/plugins/noqtis.conf
 sudo curl -fsSL https://apt.rmorie.com/rpm/morie.repo -o /etc/yum.repos.d/morie.repo
+sudo sed -i 's#^baseurl=.*#baseurl=https://rootcoder007.github.io/apt-morie/rpm#' /etc/yum.repos.d/morie.repo
 sudo dnf install rmorie rmoriedata rmoriebricklayer
 ```
 
-`morie` needs Python 3.11.5 or newer: Debian 13+, Ubuntu 24.04+, Fedora 43+ or
-RHEL 10.
+`morie` needs Python 3.11.5 or newer: Debian 13+, Ubuntu 24.04+, Fedora 43 and 44,
+or RHEL 10. It does not build yet with the Python 3.15 of Fedora 45.
 
 ## R packages: what they need
 
